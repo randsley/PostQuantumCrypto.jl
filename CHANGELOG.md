@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- ML-KEM is tested against NIST's ACVP vectors: key generation, encapsulation, decapsulation and the checks that
+  refuse invalid keys, for all three parameter sets. liboqs 0.14 cannot run the encapsulation tests.
+
 ## [v0.2.1] — 2026-12-30
 
 - **liboqs 0.17** is supported, next to 0.14 and 0.16.

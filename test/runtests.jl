@@ -1,6 +1,6 @@
 using PostQuantumCrypto
 using PostQuantumCrypto: Lib, bytes
-using Aqua, SHA, Test
+using Aqua, SHA, TOML, Test
 
 flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
 
@@ -45,6 +45,8 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
         ct, ss = encapsulate(kem, pk)
         @test decapsulate(kem, flipbit(ct), sk) != ss
     end
+
+    include("acvp.jl")
 
     @testset "signature round trip: $name" for name in sig_algorithms()
         sig = Signature(name)
