@@ -64,6 +64,7 @@ function Base.sign(s::Signature, msg::AbstractVector{UInt8}, sk::SecretBytes;
               context::Union{Nothing,AbstractVector{UInt8}} = nothing)
     d = details(s)
     checklen(sk, d.length_secret_key, "secret key")
+    checkwiped(sk, "secret key")
     msg = convert(Vector{UInt8}, msg)
     sigbuf = Vector{UInt8}(undef, d.length_signature)
     siglen = Ref{Csize_t}(0)
@@ -90,13 +91,17 @@ function verify(s::Signature, msg::AbstractVector{UInt8}, signature::AbstractVec
     checklen(pk, d.length_public_key, "public key")
     length(signature) <= d.length_signature || return false
     msg = convert(Vector{UInt8}, msg)
-    signature = convert(Vector{UInt8}, signature)
+    # Some schemes (CROSS in liboqs 0.16) read `length_signature` bytes even when the
+    # signature is shorter, so pass a full-size buffer along with the actual length.
+    siglen = length(signature)
+    padded = zeros(UInt8, d.length_signature)
+    copyto!(padded, signature)
     st = GC.@preserve s begin
         if context === nothing
-            Lib.OQS_SIG_verify(s.ptr, msg, length(msg), signature, length(signature), pk)
+            Lib.OQS_SIG_verify(s.ptr, msg, length(msg), padded, siglen, pk)
         else
             ctx = convert(Vector{UInt8}, context)
-            Lib.OQS_SIG_verify_with_ctx_str(s.ptr, msg, length(msg), signature, length(signature),
+            Lib.OQS_SIG_verify_with_ctx_str(s.ptr, msg, length(msg), padded, siglen,
                                             ctx, length(ctx), pk)
         end
     end

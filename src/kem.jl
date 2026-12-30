@@ -76,6 +76,7 @@ function decapsulate(k::KEM, ct::AbstractVector{UInt8}, sk::SecretBytes)
     ct = convert(Vector{UInt8}, ct)
     checklen(ct, d.length_ciphertext, "ciphertext")
     checklen(sk, d.length_secret_key, "secret key")
+    checkwiped(sk, "secret key")
     ss = SecretBytes(d.length_shared_secret)
     GC.@preserve k sk check(Lib.OQS_KEM_decaps(k.ptr, ss.data, ct, sk.data), :kem_decaps)
     ss
