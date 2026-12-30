@@ -18,7 +18,7 @@ released is in the [changelog](CHANGELOG.md).
       sizes, with filters to list, for example, only the standardised algorithms.
 - [x] A machine-readable conformance report, written by CI and attached to each GitHub release.
 - [ ] A manual: quick start, choosing an algorithm, handling secrets, and limits. CI runs its examples.
-- [ ] `SECURITY.md`: how to report a problem.
+- [x] `SECURITY.md`: how to report a problem.
 
 ## v0.4: typed keys (breaking)
 

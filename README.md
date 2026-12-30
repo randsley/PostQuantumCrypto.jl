@@ -14,7 +14,8 @@ Documentation: [stable](https://randsley.github.io/PostQuantumCrypto.jl/stable/)
 > registry is a different package by another author.
 >
 > liboqs is a research and prototyping library. Its authors advise against
-> relying on it in production environments; the same applies here.
+> relying on it in production environments; the same applies here. To report a
+> security problem, see [SECURITY.md](SECURITY.md).
 
 ## Installation
 
