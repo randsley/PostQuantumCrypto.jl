@@ -1,7 +1,7 @@
 name = "PostQuantumCrypto"
 uuid = "f2aaa46b-d50b-4b88-a2df-dae0cba43bf3"
 authors = ["Nigel Randsley"]
-version = "0.1.0"
+version = "0.2.0"
 
 [deps]
 liboqs_jll = "f73f08d5-36d9-596d-acf6-d5a4dbccad08"
