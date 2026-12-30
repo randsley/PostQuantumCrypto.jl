@@ -1,7 +1,7 @@
-using Documenter, LibOQS
+using Documenter, PostQuantumCrypto
 
-makedocs(sitename = "LibOQS.jl", modules = [LibOQS],
-         format = Documenter.HTML(canonical = "https://randsley.github.io/LibOQS.jl/stable/"),
+makedocs(sitename = "PostQuantumCrypto.jl", modules = [PostQuantumCrypto],
+         format = Documenter.HTML(canonical = "https://randsley.github.io/PostQuantumCrypto.jl/stable/"),
          pages = ["Home" => "index.md"])
 
-deploydocs(repo = "github.com/randsley/LibOQS.jl.git", devbranch = "main")
+deploydocs(repo = "github.com/randsley/PostQuantumCrypto.jl.git", devbranch = "main")

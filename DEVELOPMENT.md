@@ -6,7 +6,7 @@ The recipe lives upstream at
 [`L/liboqs/build_tarballs.jl`](https://github.com/JuliaPackaging/Yggdrasil/blob/master/L/liboqs/build_tarballs.jl)
 in Yggdrasil. General has `liboqs_jll` 0.14.0+0 and 0.16.0+0 (UUID
 `f73f08d5-36d9-596d-acf6-d5a4dbccad08`, needs Julia ≥ 1.10); the 0.16.0 update
-was Yggdrasil PR #15969. LibOQS.jl supports both.
+was Yggdrasil PR #15969. PostQuantumCrypto.jl supports both.
 
 To change the recipe:
 
@@ -57,7 +57,7 @@ placeholder: Julia reads it as "no UUID".
 
 - Add Documenter docs (`docs/`) and an API page.
 - Register with `@JuliaRegistrator register` on a commit.
-- Optionally ask the OQS project to list LibOQS.jl next to its other language
+- Optionally ask the OQS project to list PostQuantumCrypto.jl next to its other language
   wrappers.
 
 ## Open items

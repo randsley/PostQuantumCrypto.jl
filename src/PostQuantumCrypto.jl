@@ -1,12 +1,12 @@
 """
-    LibOQS
+    PostQuantumCrypto
 
 Julia bindings to [liboqs](https://github.com/open-quantum-safe/liboqs), the Open
 Quantum Safe library of post-quantum key-encapsulation mechanisms (KEMs) and
 signature schemes.
 
 ```julia
-using LibOQS
+using PostQuantumCrypto
 kem = KEM("ML-KEM-768")
 pk, sk = keypair(kem)
 ct, ss_sender = encapsulate(kem, pk)
@@ -16,7 +16,7 @@ ss_receiver = decapsulate(kem, ct, sk)
 !!! warning
     liboqs itself advises against relying on it in production environments.
 """
-module LibOQS
+module PostQuantumCrypto
 
 include("lib.jl")
 using .Lib
