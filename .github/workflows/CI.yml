@@ -28,6 +28,15 @@ jobs:
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        env:
+          CONFORMANCE_REPORT: ${{ github.workspace }}/conformance-julia-${{ matrix.version }}-${{ matrix.os }}.toml
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}   # also after failed tests
+        with:
+          name: conformance-julia-${{ matrix.version }}-${{ matrix.os }}
+          path: conformance-julia-${{ matrix.version }}-${{ matrix.os }}.toml
+          if-no-files-found: error
+          overwrite: true   # when jobs are run again
 
   # The jobs above get the newest liboqs that Project.toml allows; these test the older ones.
   liboqs:
@@ -49,7 +58,39 @@ jobs:
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
         env:
+          CONFORMANCE_REPORT: ${{ github.workspace }}/conformance-liboqs-${{ matrix.liboqs }}.toml
           LIBOQS_EXPECTED: ${{ matrix.liboqs }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}   # also after failed tests
+        with:
+          name: conformance-liboqs-${{ matrix.liboqs }}
+          path: conformance-liboqs-${{ matrix.liboqs }}.toml
+          if-no-files-found: error
+          overwrite: true   # when jobs are run again
+
+  # Joins the results of the NIST tests; Conformance.yml attaches the file to a release.
+  conformance:
+    name: Conformance report
+    needs: [test, liboqs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: conformance-*
+          path: reports
+          merge-multiple: true
+      # One report from each of the 12 test jobs and the 2 liboqs jobs.
+      - run: julia test/acvp/combine.jl reports 14 conformance.toml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: combined-conformance-report
+          path: conformance.toml
+          if-no-files-found: error
+          overwrite: true   # when jobs are run again
 
   docs:
     name: Documentation

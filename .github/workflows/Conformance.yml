@@ -1,0 +1,40 @@
+name: Conformance report
+
+# Attaches the report that CI made for the release's tag. It tests nothing itself, and fails if that CI run failed.
+on:
+  release:
+    types: [published]
+
+jobs:
+  attach:
+    name: Attach to the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: write   # add a file to the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Wait for CI, and attach its report
+        run: |
+          set -euo pipefail
+          commit=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          run=
+          for _ in $(seq 20); do
+            run=$(gh run list --workflow CI.yml --branch "$TAG" --commit "$commit" --event push \
+                  --limit 1 --json databaseId --jq '.[].databaseId')
+            [ -n "$run" ] && break
+            sleep 15
+          done
+          [ -n "$run" ] || { echo "::error::no CI run for tag $TAG at $commit"; exit 1; }
+          gh run watch "$run" --interval 30 --exit-status > /dev/null \
+            || { echo "::error::CI run $run for $TAG did not succeed"; exit 1; }
+          gh run download "$run" --name combined-conformance-report
+          grep -qx "commit = \"$commit\"" conformance.toml \
+            || { echo "::error::the report is not about commit $commit"; exit 1; }
+          file="PostQuantumCrypto-${TAG#v}-conformance.toml"
+          mv conformance.toml "$file"
+          gh release upload "$TAG" "$file" --clobber

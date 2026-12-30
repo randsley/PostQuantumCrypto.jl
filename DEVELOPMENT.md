@@ -72,4 +72,8 @@ Planned features are in the [roadmap](ROADMAP.md). These are notes on how to do 
   `test/acvp/extract.jl` selects them from NIST's files. liboqs has no seeded calls for signatures, so the tests
   give it fixed random bytes through `OQS_randombytes_custom_algorithm`. That hook changes the whole process, so it
   belongs in the tests only.
+- Conformance report: `test/acvp/report.jl` writes what the NIST tests did when `CONFORMANCE_REPORT` names a file.
+  Each CI test job writes one, and `test/acvp/combine.jl` joins them; change the expected number in `CI.yml` when
+  the job matrix changes. `Conformance.yml` attaches the result to a published GitHub release, from the CI run of
+  its tag. Raise `format` in `report.jl` when a field changes its meaning.
 - Key serialisation helpers that avoid unwiped copies.

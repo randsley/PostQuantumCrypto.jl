@@ -136,6 +136,8 @@ function test_slh_dsa(operation, t)
     end
 end
 
+include("acvp/report.jl")
+
 @testset "NIST ACVP vectors" begin
     @testset "ML-KEM (FIPS 203)" begin
         tests = acvp("ml_kem.toml")["tests"]
@@ -147,12 +149,10 @@ end
                     "encapsulationKeyCheck" => 10, "decapsulationKeyCheck" => 10)
                 group = filter(t -> t["parameterSet"] == name && t["operation"] == operation, tests)
                 @test length(group) == count
-                if operation == "encapsulation" && liboqs_version() < v"0.16"
-                    @test_skip "liboqs $(liboqs_version()) has no OQS_KEM_encaps_derand"
-                else
-                    @testset "tcId $(t["tcId"])" for t in group
-                        test_ml_kem(operation, kem, t)
-                    end
+                missing_call = operation == "encapsulation" && liboqs_version() < v"0.16"
+                run_cases("FIPS 203", name, operation, group;
+                          skip = missing_call ? "this liboqs has no OQS_KEM_encaps_derand" : nothing) do t
+                    test_ml_kem(operation, kem, t)
                 end
             end
         end
@@ -170,12 +170,9 @@ end
                     "keyGen" => extmu ? 0 : 25, "signDeterministic" => 5, "signHedged" => 5, "verify" => 5)
                 group = filter(t -> t["parameterSet"] == name && t["operation"] == operation, tests)
                 @test length(group) == count
-                if available
-                    @testset "tcId $(t["tcId"])" for t in group
-                        test_ml_dsa(operation, Signature(name), t)
-                    end
-                elseif count > 0
-                    @test_skip "liboqs $(liboqs_version()) has no $name"
+                run_cases("FIPS 204", name, operation, group;
+                          skip = available ? nothing : "this liboqs has no $name") do t
+                    test_ml_dsa(operation, Signature(name), t)
                 end
             end
         end
@@ -199,14 +196,14 @@ end
                     "verify" => endswith(name, "128s") ? 7 : 0)
                 group = filter(t -> t["parameterSet"] == name && t["operation"] == operation, tests)
                 @test length(group) == count
-                if available
-                    @testset "tcId $(t["tcId"])" for t in group
-                        test_slh_dsa(operation, t)
-                    end
-                elseif count > 0
-                    @test_skip "liboqs $(liboqs_version()) has SPHINCS+, not SLH-DSA"
+                run_cases("FIPS 205", name, operation, group;
+                          skip = available ? nothing : "this liboqs has SPHINCS+, not SLH-DSA") do t
+                    test_slh_dsa(operation, t)
                 end
             end
         end
     end
+
+    # Inside the test set, so that a run with failures is reported too.
+    haskey(ENV, "CONFORMANCE_REPORT") && write_report(ENV["CONFORMANCE_REPORT"])
 end

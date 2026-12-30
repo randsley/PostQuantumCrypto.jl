@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Each GitHub release now carries a **conformance report**, `PostQuantumCrypto-<version>-conformance.toml`: which of
+  NIST's test cases CI ran, on which platforms and liboqs releases, and the results.
 - **`algorithm_info(name)`** gives an algorithm's family, standard, status with NIST, claimed NIST level and sizes.
   `kem_algorithms` and `sig_algorithms` can filter by `status` and `min_nist_level`.
 - ML-KEM is tested against NIST's ACVP vectors: key generation, encapsulation, decapsulation and the checks that
