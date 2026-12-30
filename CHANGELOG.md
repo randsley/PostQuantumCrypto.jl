@@ -1,6 +1,6 @@
 # Changelog
 
-## [v0.2.1] — Unreleased
+## [v0.2.1] — 2026-12-30
 
 - **liboqs 0.17** is supported, next to 0.14 and 0.16.
 - **`ML-DSA-44-extmu`, `-65-extmu` and `-87-extmu`** (new in liboqs 0.17) sign the 64-byte message representative μ of
@@ -18,6 +18,6 @@
 
 - First release, as LibOQS.jl: key encapsulation, signatures and `SecretBytes`.
 
-[v0.2.1]: https://github.com/randsley/PostQuantumCrypto.jl/compare/v0.2.0...main
+[v0.2.1]: https://github.com/randsley/PostQuantumCrypto.jl/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/randsley/PostQuantumCrypto.jl/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/randsley/PostQuantumCrypto.jl/releases/tag/v0.1.0
