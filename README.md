@@ -59,7 +59,9 @@ sig_algorithms()
   error.
 - The `ML-DSA-*-extmu` schemes of liboqs 0.17 sign the 64-byte μ of FIPS 204, not a
   message; see the documentation of `sign`.
-- Stateful signatures (XMSS, LMS) are not wrapped yet.
+- Stateful signatures (XMSS, LMS) are not wrapped, and not planned.
+
+What comes next is in the [roadmap](ROADMAP.md).
 
 ## Licence
 

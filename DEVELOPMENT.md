@@ -66,10 +66,11 @@ placeholder: Julia reads it as "no UUID".
 
 ## Open items
 
+Planned features are in the [roadmap](ROADMAP.md). These are notes on how to do some of them.
+
 - Known-answer tests (planned for v0.3.0), with NIST's ACVP vectors. The shared library exports
   `OQS_KEM_keypair_derand` (0.14 on) and `OQS_KEM_encaps_derand` (0.16 on), which need no more of the
   struct than we mirror. Signatures have no such call, but a fixed source of bytes passed
   through `OQS_randombytes_custom_algorithm` makes ML-DSA and SLH-DSA repeatable (tried on 0.17). That hook
   changes the whole process, so it belongs in the tests only.
-- Stateful signatures (`OQS_SIG_STFL_*`).
 - Key serialisation helpers that avoid unwiped copies.
