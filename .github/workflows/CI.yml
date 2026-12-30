@@ -44,7 +44,8 @@ jobs:
           version: '1'
       - uses: julia-actions/cache@v2
       - name: Allow only this liboqs
-        run: julia --project=. -e 'using Pkg; Pkg.compat("liboqs_jll", "~${{ matrix.liboqs }}")'
+        # A new runner has no registry yet, and Pkg.compat needs one.
+        run: julia --project=. -e 'using Pkg; Pkg.Registry.add("General"); Pkg.compat("liboqs_jll", "~${{ matrix.liboqs }}")'
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
         env:
