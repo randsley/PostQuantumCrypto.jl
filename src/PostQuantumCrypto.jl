@@ -23,12 +23,13 @@ using .Lib
 
 export KEM, Signature, OQSError,
        keypair, encapsulate, decapsulate, verify,  # `sign` extends Base.sign
-       kem_algorithms, sig_algorithms, liboqs_version,
+       kem_algorithms, sig_algorithms, algorithm_info, liboqs_version,
        SecretBytes, wipe!
 
 include("secret.jl")
 include("kem.jl")
 include("sig.jl")
+include("info.jl")
 
 """
     OQSError(op::Symbol)

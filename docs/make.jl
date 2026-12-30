@@ -1,5 +1,7 @@
 using Documenter, PostQuantumCrypto
 
+DocMeta.setdocmeta!(PostQuantumCrypto, :DocTestSetup, :(using PostQuantumCrypto); recursive = true)
+
 makedocs(sitename = "PostQuantumCrypto.jl", modules = [PostQuantumCrypto],
          format = Documenter.HTML(canonical = "https://randsley.github.io/PostQuantumCrypto.jl/stable/"),
          pages = ["Home" => "index.md"])

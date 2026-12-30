@@ -44,6 +44,8 @@ s2 = sign(sig, "hello", sk; context = b"my-app")   # FIPS 204 context string
 
 kem_algorithms()                      # what this build supports
 sig_algorithms()
+kem_algorithms(status = :standard, min_nist_level = 3)   # ML-KEM-768 and ML-KEM-1024
+algorithm_info("ML-DSA-65")           # family, standard, status, NIST level, sizes
 ```
 
 ## Design

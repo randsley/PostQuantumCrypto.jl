@@ -83,11 +83,21 @@ function decapsulate(k::KEM, ct::AbstractVector{UInt8}, sk::SecretBytes)
 end
 
 """
-    kem_algorithms(; enabled_only = true) -> Vector{String}
+    kem_algorithms(; enabled_only = true, status = nothing, min_nist_level = nothing) -> Vector{String}
 
-Names of the KEMs liboqs knows about (by default, only those enabled in this build).
+Names of the KEMs liboqs knows about (by default, only those enabled in this build). `status` keeps those with
+that status in [`algorithm_info`](@ref), and `min_nist_level` those that claim at least that level.
+
+```jldoctest
+julia> kem_algorithms(status = :standard, min_nist_level = 3)
+2-element Vector{String}:
+ "ML-KEM-768"
+ "ML-KEM-1024"
+```
 """
-function kem_algorithms(; enabled_only::Bool = true)
+function kem_algorithms(; enabled_only::Bool = true, status::Union{Nothing,Symbol} = nothing,
+                        min_nist_level::Union{Nothing,Integer} = nothing)
     names = [unsafe_string(Lib.OQS_KEM_alg_identifier(i)) for i in 0:Lib.OQS_KEM_alg_count()-1]
-    enabled_only ? filter(n -> Lib.OQS_KEM_alg_is_enabled(n) == 1, names) : names
+    enabled_only && filter!(n -> Lib.OQS_KEM_alg_is_enabled(n) == 1, names)
+    filter_algorithms(names, KEM; enabled_only, status, min_nist_level)
 end

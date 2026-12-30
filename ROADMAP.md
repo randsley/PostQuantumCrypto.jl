@@ -14,7 +14,7 @@ released is in the [changelog](CHANGELOG.md).
 
 - [x] Test ML-KEM, ML-DSA and SLH-DSA against NIST's ACVP vectors, with their source, version and checksum
       recorded. Seeded operations and the fixed source of random bytes stay inside the tests.
-- [ ] `algorithm_info(name)`: family, standard, status (standard, candidate or superseded), NIST level and
+- [x] `algorithm_info(name)`: family, standard, status (such as standard, candidate or superseded), NIST level and
       sizes, with filters to list, for example, only the standardised algorithms.
 - [ ] A machine-readable conformance report, written by CI and attached to each GitHub release.
 - [ ] A manual: quick start, choosing an algorithm, handling secrets, and limits. CI runs its examples.

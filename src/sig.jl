@@ -131,9 +131,14 @@ verify(s::Signature, msg::AbstractString, signature, pk; kw...) =
     verify(s, codeunits(msg), signature, pk; kw...)
 
 """
-    sig_algorithms(; enabled_only = true) -> Vector{String}
+    sig_algorithms(; enabled_only = true, status = nothing, min_nist_level = nothing) -> Vector{String}
+
+Names of the signature schemes liboqs knows about (by default, only those enabled in this build), with the same
+filters as [`kem_algorithms`](@ref).
 """
-function sig_algorithms(; enabled_only::Bool = true)
+function sig_algorithms(; enabled_only::Bool = true, status::Union{Nothing,Symbol} = nothing,
+                        min_nist_level::Union{Nothing,Integer} = nothing)
     names = [unsafe_string(Lib.OQS_SIG_alg_identifier(i)) for i in 0:Lib.OQS_SIG_alg_count()-1]
-    enabled_only ? filter(n -> Lib.OQS_SIG_alg_is_enabled(n) == 1, names) : names
+    enabled_only && filter!(n -> Lib.OQS_SIG_alg_is_enabled(n) == 1, names)
+    filter_algorithms(names, Signature; enabled_only, status, min_nist_level)
 end

@@ -11,6 +11,7 @@ sign(::Signature, ::AbstractVector{UInt8}, ::SecretBytes)
 verify
 kem_algorithms
 sig_algorithms
+algorithm_info
 SecretBytes
 wipe!
 PostQuantumCrypto.bytes

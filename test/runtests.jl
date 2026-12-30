@@ -128,6 +128,40 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
         end
     end
 
+    @testset "algorithm information" begin
+        kem = algorithm_info("ML-KEM-768")
+        @test (kem.name, kem.kind, kem.family, kem.standard, kem.status) ==
+              ("ML-KEM-768", :kem, "ML-KEM", "FIPS 203", :standard)
+        @test (kem.nist_level, kem.length_public_key, kem.length_secret_key, kem.length_ciphertext,
+               kem.length_shared_secret) == (3, 1184, 2400, 1088, 32)
+        @test algorithm_info(KEM("ML-KEM-768")) == kem
+        sig = algorithm_info("ML-DSA-65")
+        @test (sig.kind, sig.standard, sig.status, sig.nist_level, sig.length_signature) ==
+              (:signature, "FIPS 204", :standard, 3, 3309)
+        falcon = algorithm_info("Falcon-512")
+        @test (falcon.family, falcon.standard, falcon.status) == ("Falcon", nothing, :selected)
+        @test algorithm_info("Kyber768").status == :superseded
+        @test algorithm_info("cross-rsdp-128-fast").status == :not_selected
+        @test_throws "unknown to liboqs" algorithm_info("No-Such-Algorithm")
+
+        # A new liboqs release may bring a family that is missing from the table in src/info.jl.
+        everything = [kem_algorithms(enabled_only = false); sig_algorithms(enabled_only = false)]
+        @test filter(n -> PostQuantumCrypto.family_info(n).status == :unknown, everything) == []
+        @test all(n -> count(f -> startswith(n, f.prefix), PostQuantumCrypto.FAMILIES) == 1, everything)
+        @test all(f -> (f.standard !== nothing) == (f.status == :standard), PostQuantumCrypto.FAMILIES)
+        @test all(f -> f.status in PostQuantumCrypto.STATUSES, PostQuantumCrypto.FAMILIES)
+        @test PostQuantumCrypto.family_info("New-1") == (family = nothing, standard = nothing, status = :unknown)
+
+        @test kem_algorithms(status = :standard) == ["ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"]
+        @test kem_algorithms(status = :standard, min_nist_level = 3) == ["ML-KEM-768", "ML-KEM-1024"]
+        @test all(startswith(r"ML-DSA-|SLH_DSA_"), sig_algorithms(status = :standard))
+        @test all(n -> Signature(n).nist_level == 5, sig_algorithms(min_nist_level = 5))
+        by_status = [sig_algorithms(; status) for status in PostQuantumCrypto.STATUSES]
+        @test sort(reduce(vcat, by_status)) == sort(sig_algorithms())
+        @test_throws "status must be one of" kem_algorithms(status = :standardised)
+        @test_throws "enabled_only" kem_algorithms(enabled_only = false, min_nist_level = 3)
+    end
+
     @testset "errors" begin
         @test_throws ArgumentError KEM("No-Such-KEM")
         @test_throws ArgumentError Signature("No-Such-Sig")
