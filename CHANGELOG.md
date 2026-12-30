@@ -6,6 +6,8 @@
   NIST's test cases CI ran, on which platforms and liboqs releases, and the results.
 - **`algorithm_info(name)`** gives an algorithm's family, standard, status with NIST, claimed NIST level and sizes.
   `kem_algorithms` and `sig_algorithms` can filter by `status` and `min_nist_level`.
+- The documentation has a **manual**: quick start, choosing an algorithm, handling secrets, and limits. CI runs its
+  examples.
 - `SECURITY.md` says how to report a security problem, and what the package does not protect against.
 - ML-KEM is tested against NIST's ACVP vectors: key generation, encapsulation, decapsulation and the checks that
   refuse invalid keys, for all three parameter sets. liboqs 0.14 cannot run the encapsulation tests.
