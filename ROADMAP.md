@@ -16,15 +16,18 @@ released is in the [changelog](CHANGELOG.md).
       recorded. Seeded operations and the fixed source of random bytes stay inside the tests.
 - [ ] `algorithm_info(name)`: family, standard, status (standard, candidate or superseded), NIST level and
       sizes, with filters to list, for example, only the standardised algorithms.
+- [ ] A machine-readable conformance report, written by CI and attached to each GitHub release.
 - [ ] A manual: quick start, choosing an algorithm, handling secrets, and limits. CI runs its examples.
 - [ ] `SECURITY.md`: how to report a problem.
 
 ## v0.4: typed keys (breaking)
 
-- [ ] `PublicKey`, `SecretKey`, `Ciphertext` and `SharedSecret` types that know their algorithm. Then
-      `encapsulate(pk)` needs no `KEM`, and mixing algorithms is an error.
+- [ ] `PublicKey`, `SecretKey`, `Ciphertext`, `SharedSecret` and `DigitalSignature` types that know their
+      algorithm. Then `encapsulate(pk)` needs no `KEM`, and mixing algorithms is an error.
 - [ ] `with_keypair(kem) do pk, sk ... end`, which wipes the secret key even after an error.
 - [ ] Thread safety, defined and tested.
+- [ ] Documentation of who owns a secret, and what copies and wipes it.
+- [ ] A migration guide from v0.3. The old interface is replaced, not kept alongside.
 
 This comes before hybrid encryption and key files because both build on these types.
 
@@ -34,6 +37,8 @@ This comes before hybrid encryption and key files because both build on these ty
 - [ ] `seal(public_key, message; info, aad)` and `unseal` for messages in memory. The format is HPKE base mode
       with MLKEM768-X25519, HKDF-SHA256 and ChaCha20-Poly1305.
 - [ ] Tests against the vectors in the HPKE draft, and X-Wing checked against liboqs's ML-KEM.
+- [ ] Messages exchanged in both directions with an independent implementation, Go's `crypto/hpke`.
+- [ ] The exact draft revisions implemented, stated in the manual.
 - [ ] Any tampering, wrong key or wrong `info` throws, and no partial plaintext is returned.
 
 The primitives come from libsodium (1.0.22 or later); only the HPKE key schedule is written here.
@@ -46,10 +51,12 @@ format may change. Sealed messages will carry a format version, so that old ones
 
 - [ ] Read and write PEM and DER (SubjectPublicKeyInfo and PKCS#8) for the NIST standards, tested in both
       directions against OpenSSL 3.5 or later.
+- [ ] A table of the supported encodings and the tools they were tested with.
 - [ ] Exporting a secret key is always an explicit call.
 
 ## v1.0: stable interface
 
+- [ ] A review of the code by someone independent of the project.
 - [ ] A documented public interface that changes only under semantic versioning.
 
 ## Companion package: benchmarks
