@@ -1,5 +1,5 @@
 """
-    LibOQS.Lib
+    PostQuantumCrypto.Lib
 
 Raw `ccall` bindings to liboqs (checked against liboqs 0.14.0 and 0.16.0 headers).
 

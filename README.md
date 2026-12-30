@@ -1,22 +1,32 @@
-# LibOQS.jl
+# PostQuantumCrypto.jl
 
 Julia bindings to [liboqs](https://github.com/open-quantum-safe/liboqs) from the
 Open Quantum Safe project: post-quantum key encapsulation (ML-KEM, and others)
 and signatures (ML-DSA, SLH-DSA, Falcon and others).
 
-Documentation: [stable](https://randsley.github.io/LibOQS.jl/stable/) ·
-[dev](https://randsley.github.io/LibOQS.jl/dev/)
+Documentation: [stable](https://randsley.github.io/PostQuantumCrypto.jl/stable/) ·
+[dev](https://randsley.github.io/PostQuantumCrypto.jl/dev/)
 
-> **Status: pre-release.** Not yet registered. It works with the registered
-> `liboqs_jll` (liboqs 0.14.0) and 0.16.0. See [DEVELOPMENT.md](DEVELOPMENT.md).
+> **Status: pre-release.** Not yet registered. It works with `liboqs_jll` 0.14
+> and 0.16. See [DEVELOPMENT.md](DEVELOPMENT.md).
+>
+> This package was called LibOQS.jl up to v0.1.0. The `LibOQS` in Julia's General
+> registry is a different package by another author.
 >
 > liboqs is a research and prototyping library. Its authors advise against
 > relying on it in production environments; the same applies here.
 
+## Installation
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/randsley/PostQuantumCrypto.jl")
+```
+
 ## Usage
 
 ```julia
-using LibOQS
+using PostQuantumCrypto
 
 # Key encapsulation
 kem = KEM("ML-KEM-768")
@@ -45,7 +55,7 @@ sig_algorithms()
   lengths it is given.
 - Secret keys and shared secrets are `SecretBytes`. They are wiped with
   `OQS_MEM_cleanse` on finalization or on `wipe!`. Copies you make with
-  `LibOQS.bytes` are not wiped for you.
+  `PostQuantumCrypto.bytes` are not wiped for you.
 - Stateful signatures (XMSS, LMS) are not wrapped yet.
 
 ## Licence

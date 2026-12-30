@@ -1,10 +1,10 @@
-using LibOQS
-using LibOQS: Lib, bytes
+using PostQuantumCrypto
+using PostQuantumCrypto: Lib, bytes
 using Test
 
 flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
 
-@testset "LibOQS.jl" begin
+@testset "PostQuantumCrypto.jl" begin
     @testset "library" begin
         @test liboqs_version() >= v"0.14.0"
         @test "ML-KEM-768" in kem_algorithms()

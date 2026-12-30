@@ -1,7 +1,7 @@
-# LibOQS.jl
+# PostQuantumCrypto.jl
 
 ```@docs
-LibOQS
+PostQuantumCrypto
 KEM
 keypair
 encapsulate
@@ -13,7 +13,7 @@ kem_algorithms
 sig_algorithms
 SecretBytes
 wipe!
-LibOQS.bytes
+PostQuantumCrypto.bytes
 OQSError
 liboqs_version
 ```
@@ -21,5 +21,5 @@ liboqs_version
 ## Low-level bindings
 
 ```@docs
-LibOQS.Lib
+PostQuantumCrypto.Lib
 ```
