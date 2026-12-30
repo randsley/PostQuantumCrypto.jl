@@ -70,7 +70,32 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
         @test s != SecretBytes(UInt8[1, 2, 4])
         @test !occursin("1", sprint(show, s))
         wipe!(s)
-        @test bytes(s) == zeros(UInt8, 3)
+        @test s.data == zeros(UInt8, 3)
+    end
+
+    @testset "wiped secrets are refused" begin
+        kem = KEM("ML-KEM-768")
+        pk, sk = keypair(kem)
+        ct, ss = encapsulate(kem, pk)
+        wipe!(sk)
+        @test_throws ArgumentError decapsulate(kem, ct, sk)
+        sig = Signature("ML-DSA-65")
+        _, sigsk = keypair(sig)
+        wipe!(sigsk)
+        @test_throws ArgumentError sign(sig, "msg", sigsk)
+        @test_throws ArgumentError sign(sig, "msg", sigsk; context = b"ctx")
+        @test_throws ArgumentError bytes(sk)
+        @test_throws ArgumentError sk == sk
+        @test_throws ArgumentError ss == wipe!(SecretBytes(32))
+        @test occursin("wiped", sprint(show, sk))
+    end
+
+    if Sys.isapple() || Sys.islinux()
+        @testset "short signatures are not read past their end" begin
+            script = joinpath(@__DIR__, "short_signatures.jl")
+            cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) $script`
+            @test success(pipeline(cmd; stdout, stderr))
+        end
     end
 
     @testset "errors" begin

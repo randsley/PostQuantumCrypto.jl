@@ -55,7 +55,8 @@ sig_algorithms()
   lengths it is given.
 - Secret keys and shared secrets are `SecretBytes`. They are wiped with
   `OQS_MEM_cleanse` on finalization or on `wipe!`. Copies you make with
-  `PostQuantumCrypto.bytes` are not wiped for you.
+  `PostQuantumCrypto.bytes` are not wiped for you. Using a wiped secret throws an
+  error.
 - Stateful signatures (XMSS, LMS) are not wrapped yet.
 
 ## Licence
