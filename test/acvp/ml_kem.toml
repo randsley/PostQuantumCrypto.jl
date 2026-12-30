@@ -6,6 +6,7 @@ licence = "See NOTICE.md"
 publisher = "National Institute of Standards and Technology (NIST)"
 release = "v1.1.0.44"
 repository = "https://github.com/usnistgov/ACVP-Server"
+selection = "All tests."
 title = "ML-KEM (FIPS 203)"
 
     [source.sha256]

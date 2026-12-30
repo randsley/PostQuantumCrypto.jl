@@ -1,6 +1,6 @@
 # Known-answer tests with NIST's ACVP vectors; acvp/NOTICE.md says where they come from.
-# The seeded calls below are deliberately not part of the package: a reused seed gives the same keys
-# and shared secrets again.
+# The seeded calls and the fixed random bytes below are deliberately not part of the package: a reused
+# seed gives the same keys and shared secrets again.
 
 acvp(file) = TOML.parsefile(joinpath(@__DIR__, "acvp", file))
 sha256hex(v) = bytes2hex(sha256(v))
@@ -56,6 +56,56 @@ function test_ml_kem(operation, kem, t)
     end
 end
 
+# liboqs has no seeded calls for signatures, so give it the bytes it asks its random source for. The
+# source belongs to the whole process: it is put back at once, also after an error.
+const RANDOM_BYTES = UInt8[]
+const RANDOM_MISSING = Ref(false)
+
+function fixed_random_bytes(out::Ptr{UInt8}, n::Csize_t)::Cvoid
+    # An error must not be thrown through C, so note it here and report it afterwards.
+    for i in 1:Int(n)
+        RANDOM_MISSING[] |= isempty(RANDOM_BYTES)
+        unsafe_store!(out, isempty(RANDOM_BYTES) ? 0x00 : popfirst!(RANDOM_BYTES), i)
+    end
+    nothing
+end
+
+function with_random_bytes(f, random)
+    append!(empty!(RANDOM_BYTES), random)
+    RANDOM_MISSING[] = false
+    Lib.OQS_randombytes_custom_algorithm(@cfunction(fixed_random_bytes, Cvoid, (Ptr{UInt8}, Csize_t)))
+    result = try
+        f()
+    finally
+        status = @ccall Lib.liboqs.OQS_randombytes_switch_algorithm("system"::Cstring)::Lib.OQS_STATUS
+        status == Lib.OQS_SUCCESS || error("could not restore the system's random source")
+    end
+    RANDOM_MISSING[] && error("liboqs asked for more than $(length(random)) random bytes")
+    isempty(RANDOM_BYTES) || error("liboqs left $(length(RANDOM_BYTES)) random bytes unused")
+    result
+end
+
+function test_ml_dsa(operation, sig, t)
+    hex(field) = hex2bytes(t[field])
+    if operation == "keyGen"
+        pk, sk = with_random_bytes(() -> keypair(sig), hex("seed"))
+        @test sha256hex(pk) == t["pk_sha256"]
+        @test sha256hex(bytes(sk)) == t["sk_sha256"]
+        return
+    end
+    message, context = haskey(t, "mu") ? (hex("mu"), nothing) : (hex("message"), hex("context"))
+    if operation == "verify"
+        @test verify(sig, message, hex("signature"), hex("pk"); context) == t["valid"]
+    elseif operation in ("signDeterministic", "signHedged")
+        # FIPS 204's deterministic variant is the hedged one with 32 zero bytes.
+        random = operation == "signHedged" ? hex("rnd") : zeros(UInt8, 32)
+        s = with_random_bytes(() -> sign(sig, message, SecretBytes(hex("sk")); context), random)
+        @test sha256hex(s) == t["signature_sha256"]
+    else
+        error("unknown operation $operation")
+    end
+end
+
 @testset "NIST ACVP vectors" begin
     @testset "ML-KEM (FIPS 203)" begin
         tests = acvp("ml_kem.toml")["tests"]
@@ -76,5 +126,31 @@ end
                 end
             end
         end
+    end
+
+    @testset "ML-DSA (FIPS 204)" begin
+        tests = acvp("ml_dsa.toml")["tests"]
+        sets = ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87")
+        @testset "$name" for name in (sets..., (sets .* "-extmu")...)
+            extmu = endswith(name, "-extmu")
+            available = name in sig_algorithms()
+            # Only the "-extmu" schemes may be missing, and only before liboqs 0.17.
+            @test available || (extmu && liboqs_version() < v"0.17")
+            @testset "$operation" for (operation, count) in (
+                    "keyGen" => extmu ? 0 : 25, "signDeterministic" => 5, "signHedged" => 5, "verify" => 5)
+                group = filter(t -> t["parameterSet"] == name && t["operation"] == operation, tests)
+                @test length(group) == count
+                if available
+                    @testset "tcId $(t["tcId"])" for t in group
+                        test_ml_dsa(operation, Signature(name), t)
+                    end
+                elseif count > 0
+                    @test_skip "liboqs $(liboqs_version()) has no $name"
+                end
+            end
+        end
+        # Keys must be random again after these tests.
+        sig = Signature("ML-DSA-44")
+        @test first(keypair(sig)) != first(keypair(sig))
     end
 end

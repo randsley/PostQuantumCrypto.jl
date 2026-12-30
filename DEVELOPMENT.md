@@ -68,9 +68,9 @@ placeholder: Julia reads it as "no UUID".
 
 Planned features are in the [roadmap](ROADMAP.md). These are notes on how to do some of them.
 
-- Known-answer tests for ML-DSA and SLH-DSA (planned for v0.3.0), with NIST's ACVP vectors. Those for ML-KEM are
+- Known-answer tests for SLH-DSA (planned for v0.3.0), with NIST's ACVP vectors. Those for ML-KEM and ML-DSA are
   in `test/acvp.jl`; `test/acvp/extract.jl` writes the vectors from NIST's files, and is the place to add more.
-  Signatures have no seeded call in the shared library, but a fixed source of bytes passed through
-  `OQS_randombytes_custom_algorithm` makes ML-DSA and SLH-DSA repeatable (tried on 0.17). That hook changes the
-  whole process, so it belongs in the tests only. NIST's SLH-DSA files are about 70 MB, so take a selection.
+  liboqs has no seeded calls for signatures, so the tests give it fixed random bytes through
+  `OQS_randombytes_custom_algorithm`. That hook changes the whole process, so it belongs in the tests only.
+  NIST's SLH-DSA files are about 70 MB, so take a selection.
 - Key serialisation helpers that avoid unwiped copies.

@@ -4,6 +4,8 @@
 
 - ML-KEM is tested against NIST's ACVP vectors: key generation, encapsulation, decapsulation and the checks that
   refuse invalid keys, for all three parameter sets. liboqs 0.14 cannot run the encapsulation tests.
+- ML-DSA is tested against NIST's ACVP vectors too: key generation, deterministic and hedged signing, and
+  verification, for all three parameter sets and, with liboqs 0.17, for their `-extmu` schemes.
 
 ## [v0.2.1] — 2026-12-30
 
