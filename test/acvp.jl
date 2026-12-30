@@ -106,6 +106,36 @@ function test_ml_dsa(operation, sig, t)
     end
 end
 
+# liboqs has a scheme for each pair of parameter set and pre-hash function.
+function slh_dsa_scheme(parameter_set, prehash)
+    underscored(s) = replace(s, r"[-/]" => "_")
+    set = uppercase(underscored(chopprefix(parameter_set, "SLH-DSA-")))
+    Signature(prehash == "none" ? "SLH_DSA_PURE_$set" : "SLH_DSA_$(underscored(prehash))_PREHASH_$set")
+end
+
+function test_slh_dsa(operation, t)
+    hex(field) = hex2bytes(t[field])
+    sig = slh_dsa_scheme(t["parameterSet"], get(t, "hashAlg", "none"))
+    if operation == "keyGen"
+        pk, sk = with_random_bytes(() -> keypair(sig), [hex("skSeed"); hex("skPrf"); hex("pkSeed")])
+        @test pk == hex("pk")
+        @test sk == SecretBytes(hex("sk"))
+        return
+    end
+    message, context, pk = hex("message"), hex("context"), hex("pk")
+    if operation == "verify"
+        @test verify(sig, message, hex("signature"), pk; context) == t["valid"]
+    elseif operation in ("signDeterministic", "signHedged")
+        # FIPS 205's deterministic variant uses PK.seed, the first half of the public key, as its randomness.
+        random = operation == "signHedged" ? hex("additionalRandomness") : pk[1:end÷2]
+        s = with_random_bytes(() -> sign(sig, message, SecretBytes(hex("sk")); context), random)
+        @test sha256hex(s) == t["signature_sha256"]
+        @test verify(sig, message, s, pk; context)
+    else
+        error("unknown operation $operation")
+    end
+end
+
 @testset "NIST ACVP vectors" begin
     @testset "ML-KEM (FIPS 203)" begin
         tests = acvp("ml_kem.toml")["tests"]
@@ -152,5 +182,31 @@ end
         # Keys must be random again after these tests.
         sig = Signature("ML-DSA-44")
         @test first(keypair(sig)) != first(keypair(sig))
+    end
+
+    @testset "SLH-DSA (FIPS 205)" begin
+        tests = acvp("slh_dsa.toml")["tests"]
+        names = ["SLH-DSA-$hash-$size" for hash in ("SHA2", "SHAKE") for size in
+                 ("128s", "128f", "192s", "192f", "256s", "256f")]
+        for operation in ("signDeterministic", "signHedged")
+            used = [t["hashAlg"] for t in tests if t["operation"] == operation && t["hashAlg"] != "none"]
+            @test length(used) == length(unique(used)) == 12
+        end
+        available = liboqs_version() >= v"0.16"
+        @testset "$name" for name in names
+            @testset "$operation" for (operation, count) in (
+                    "keyGen" => 3, "signDeterministic" => 2, "signHedged" => 2,
+                    "verify" => endswith(name, "128s") ? 7 : 0)
+                group = filter(t -> t["parameterSet"] == name && t["operation"] == operation, tests)
+                @test length(group) == count
+                if available
+                    @testset "tcId $(t["tcId"])" for t in group
+                        test_slh_dsa(operation, t)
+                    end
+                elseif count > 0
+                    @test_skip "liboqs $(liboqs_version()) has SPHINCS+, not SLH-DSA"
+                end
+            end
+        end
     end
 end

@@ -12,6 +12,9 @@ const CHECKSUMS = Dict(
     "ML-DSA-keyGen-FIPS204" => "d4f2771fcb883f8cb77503b6e10416b0e2d4f7c20f5cd4998fa387a3b8ac9c8c",
     "ML-DSA-sigGen-FIPS204" => "ba88872cab864233a00a440bd8702fc6592ab28c46f556d608c82e36a6b0d3b6",
     "ML-DSA-sigVer-FIPS204" => "4854f7925098fab1a5d934ad9d18c7173588257fded326749977630d5fe9173a",
+    "SLH-DSA-keyGen-FIPS205" => "37e3005b8c9592ea602157e46eb7d9cd17d95455b9c5fc0c1a1a4726609c8592",
+    "SLH-DSA-sigGen-FIPS205" => "88ebee9d9aa95a38cd4ecf6c0bb63668782c3af9a931acbcd6364f86e6693347",
+    "SLH-DSA-sigVer-FIPS205" => "fc63f0985992bad1e68d24a74b3eec2b82199b4a94b06ba7195b61c44ec092d0",
 )
 
 source_url(set) = "https://raw.githubusercontent.com/usnistgov/ACVP-Server/$COMMIT/" *
@@ -26,9 +29,31 @@ end
 
 hash(hex) = bytes2hex(sha256(hex2bytes(hex)))
 
+const SLH_DSA_SETS = ["SLH-DSA-$hash-$size" for hash in ("SHA2", "SHAKE") for size in
+                      ("128s", "128f", "192s", "192f", "256s", "256f")]
+const PREHASHES = ["SHA2-224", "SHA2-256", "SHA2-384", "SHA2-512", "SHA2-512/224", "SHA2-512/256",
+                   "SHA3-224", "SHA3-256", "SHA3-384", "SHA3-512", "SHAKE-128", "SHAKE-256"]
+
+# Signatures are up to 50 kB and slow to make, so take few tests, spread over the 12 pre-hash functions.
+function select_slh_dsa(set, g)
+    name = g["parameterSet"]
+    set == "SLH-DSA-keyGen-FIPS205" && return "keyGen", name, first(g["tests"], 3)
+    g["signatureInterface"] == "external" || return nothing
+    if set == "SLH-DSA-sigGen-FIPS205"
+        operation = g["deterministic"] ? "signDeterministic" : "signHedged"
+        g["preHash"] == "pure" && return operation, name, first(g["tests"], 1)
+        i = findfirst(==(name), SLH_DSA_SETS) + (g["deterministic"] ? 0 : 6)
+        return operation, name, filter(t -> t["hashAlg"] == PREHASHES[mod1(i, 12)], g["tests"])
+    end
+    set == "SLH-DSA-sigVer-FIPS205" || error("unknown set $set")
+    endswith(name, "128s") && g["preHash"] == "pure" || return nothing
+    "verify", name, unique(t -> t["reason"], g["tests"])
+end
+
 # The operation, parameter set and tests to keep of one of NIST's groups, or nothing to leave it out.
 function select(set, g)
     startswith(set, "ML-KEM") && return get(g, "function", "keyGen"), g["parameterSet"], g["tests"]
+    startswith(set, "SLH-DSA") && return select_slh_dsa(set, g)
     set == "ML-DSA-keyGen-FIPS204" && return "keyGen", g["parameterSet"], g["tests"]
     # liboqs signs plain messages, and μ in the schemes it calls "-extmu".
     name = g["externalMu"] ? g["parameterSet"] * "-extmu" :
@@ -41,6 +66,16 @@ end
 
 # The fields to keep of one test. Inputs are kept whole, long expected outputs as a hash.
 function fields(set, operation, t)
+    if startswith(set, "SLH-DSA")
+        operation == "keyGen" && return ("skSeed" => t["skSeed"], "skPrf" => t["skPrf"],
+                                         "pkSeed" => t["pkSeed"], "pk" => t["pk"], "sk" => t["sk"])
+        common = ("message" => t["message"], "context" => t["context"], "hashAlg" => t["hashAlg"],
+                  "pk" => t["pk"])
+        operation == "verify" && return (common..., "signature" => t["signature"],
+                                         "valid" => t["testPassed"], "reason" => t["reason"])
+        random = operation == "signHedged" ? ("additionalRandomness" => t["additionalRandomness"],) : ()
+        return (common..., random..., "sk" => t["sk"], "signature_sha256" => hash(t["signature"]))
+    end
     if startswith(set, "ML-DSA")
         operation == "keyGen" &&
             return ("seed" => t["seed"], "pk_sha256" => hash(t["pk"]), "sk_sha256" => hash(t["sk"]))
@@ -93,3 +128,9 @@ extract("ml_dsa.toml", "ML-DSA (FIPS 204)",
         "in each group. Left out: the pre-hash groups and the internal ones without external μ, which liboqs " *
         "has no function for.",
         ["ML-DSA-keyGen-FIPS204", "ML-DSA-sigGen-FIPS204", "ML-DSA-sigVer-FIPS204"])
+extract("slh_dsa.toml", "SLH-DSA (FIPS 205)",
+        "Key generation: the first 3 tests of each parameter set. Signing: for each parameter set, the first " *
+        "plain test and one pre-hash test, deterministic and hedged, so that each pre-hash function is used in " *
+        "both. Verification: the first of each reason for plain messages with the two 128s sets. Left out: the " *
+        "internal groups, which liboqs has no function for.",
+        ["SLH-DSA-keyGen-FIPS205", "SLH-DSA-sigGen-FIPS205", "SLH-DSA-sigVer-FIPS205"])

@@ -6,6 +6,8 @@
   refuse invalid keys, for all three parameter sets. liboqs 0.14 cannot run the encapsulation tests.
 - ML-DSA is tested against NIST's ACVP vectors too: key generation, deterministic and hedged signing, and
   verification, for all three parameter sets and, with liboqs 0.17, for their `-extmu` schemes.
+- SLH-DSA is tested against a selection of NIST's ACVP vectors: key generation and signing for all 12 parameter sets
+  and all 12 pre-hash functions, and the refusal of damaged signatures. This needs liboqs 0.16 or later.
 
 ## [v0.2.1] — 2026-12-30
 

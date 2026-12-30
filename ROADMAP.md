@@ -12,7 +12,7 @@ released is in the [changelog](CHANGELOG.md).
 
 ## v0.3: conformance
 
-- [ ] Test ML-KEM, ML-DSA and SLH-DSA against NIST's ACVP vectors, with their source, version and checksum
+- [x] Test ML-KEM, ML-DSA and SLH-DSA against NIST's ACVP vectors, with their source, version and checksum
       recorded. Seeded operations and the fixed source of random bytes stay inside the tests.
 - [ ] `algorithm_info(name)`: family, standard, status (standard, candidate or superseded), NIST level and
       sizes, with filters to list, for example, only the standardised algorithms.
