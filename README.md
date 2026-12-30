@@ -7,8 +7,8 @@ and signatures (ML-DSA, SLH-DSA, Falcon and others).
 Documentation: [stable](https://randsley.github.io/PostQuantumCrypto.jl/stable/) ·
 [dev](https://randsley.github.io/PostQuantumCrypto.jl/dev/)
 
-> **Status: pre-release.** Not yet registered. It works with `liboqs_jll` 0.14
-> and 0.16. See [DEVELOPMENT.md](DEVELOPMENT.md).
+> **Status: pre-release.** Not yet registered. It works with `liboqs_jll` 0.14,
+> 0.16 and 0.17. See [DEVELOPMENT.md](DEVELOPMENT.md).
 >
 > This package was called LibOQS.jl up to v0.1.0. The `LibOQS` in Julia's General
 > registry is a different package by another author.
@@ -57,6 +57,8 @@ sig_algorithms()
   `OQS_MEM_cleanse` on finalization or on `wipe!`. Copies you make with
   `PostQuantumCrypto.bytes` are not wiped for you. Using a wiped secret throws an
   error.
+- The `ML-DSA-*-extmu` schemes of liboqs 0.17 sign the 64-byte μ of FIPS 204, not a
+  message; see the documentation of `sign`.
 - Stateful signatures (XMSS, LMS) are not wrapped yet.
 
 ## Licence

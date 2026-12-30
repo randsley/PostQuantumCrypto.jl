@@ -4,9 +4,12 @@
 
 The recipe lives upstream at
 [`L/liboqs/build_tarballs.jl`](https://github.com/JuliaPackaging/Yggdrasil/blob/master/L/liboqs/build_tarballs.jl)
-in Yggdrasil. General has `liboqs_jll` 0.14.0+0 and 0.16.0+0 (UUID
+in Yggdrasil. General has `liboqs_jll` 0.14.0+0, 0.16.0+0 and 0.17.0+0 (UUID
 `f73f08d5-36d9-596d-acf6-d5a4dbccad08`, needs Julia ≥ 1.10); the 0.16.0 update
-was Yggdrasil PR #15969. PostQuantumCrypto.jl supports both.
+was Yggdrasil PR #15969. PostQuantumCrypto.jl supports all three. CI tests the newest on every
+platform, and each older one in a job of its own.
+
+liboqs 0.18 will remove Classic McEliece.
 
 To change the recipe:
 
@@ -51,20 +54,22 @@ placeholder: Julia reads it as "no UUID".
 2. Compare `typedef struct OQS_KEM` / `OQS_SIG` in `src/kem/kem.h` and
    `src/sig/sig.h` with the prefix structs in `src/lib.jl`.
 3. Update `[compat] liboqs_jll` and run the tests (`struct prefix layout`
-   checks the result).
+   checks the result). New algorithms are tested automatically, and one that does not take an ordinary
+   message fails there, as the `-extmu` schemes of 0.17 did.
+4. Add the previous version to the `liboqs` jobs in `.github/workflows/CI.yml`.
 
 ## 4. Release
 
-- Add Documenter docs (`docs/`) and an API page.
 - Register with `@JuliaRegistrator register` on a commit.
 - Optionally ask the OQS project to list PostQuantumCrypto.jl next to its other language
   wrappers.
 
 ## Open items
 
-- Known-answer tests. liboqs does not export its NIST DRBG from the shared
-  library. To run KATs we need either a Julia AES-256 CTR_DRBG passed in through
-  `OQS_randombytes_custom_algorithm`, or the `*_derand` entry points (these
-  would need the full struct, or new exported functions upstream).
+- Known-answer tests (planned for v0.3.0), with NIST's ACVP vectors. The shared library exports
+  `OQS_KEM_keypair_derand` (0.14 on) and `OQS_KEM_encaps_derand` (0.16 on), which need no more of the
+  struct than we mirror. Signatures have no such call, but a fixed source of bytes passed
+  through `OQS_randombytes_custom_algorithm` makes ML-DSA and SLH-DSA repeatable (tried on 0.17). That hook
+  changes the whole process, so it belongs in the tests only.
 - Stateful signatures (`OQS_SIG_STFL_*`).
 - Key serialisation helpers that avoid unwiped copies.

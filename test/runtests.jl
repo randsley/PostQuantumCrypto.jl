@@ -1,12 +1,15 @@
 using PostQuantumCrypto
 using PostQuantumCrypto: Lib, bytes
-using Test
+using Aqua, SHA, Test
 
 flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
 
 @testset "PostQuantumCrypto.jl" begin
     @testset "library" begin
         @test liboqs_version() >= v"0.14.0"
+        # Set in CI, so that a job for one liboqs release cannot quietly test another.
+        wanted = get(ENV, "LIBOQS_EXPECTED", "")
+        @test isempty(wanted) || startswith(string(liboqs_version()), wanted * ".")
         @test "ML-KEM-768" in kem_algorithms()
         @test "ML-DSA-65" in sig_algorithms()
         @test length(kem_algorithms(enabled_only = false)) >= length(kem_algorithms())
@@ -46,11 +49,12 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
     @testset "signature round trip: $name" for name in sig_algorithms()
         sig = Signature(name)
         pk, sk = keypair(sig)
-        msg = b"post-quantum hello"
+        # The "-extmu" schemes take 64 bytes in place of a message.
+        msg = endswith(name, "-extmu") ? collect(0x01:0x40) : collect(b"post-quantum hello")
         s = sign(sig, msg, sk)
         @test length(s) <= sig.length_signature
         @test verify(sig, msg, s, pk)
-        @test !verify(sig, b"post-quantum hellp", s, pk)
+        @test !verify(sig, flipbit(msg), s, pk)
         @test !verify(sig, msg, flipbit(s, length(s)), pk)
     end
 
@@ -61,6 +65,30 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
         @test verify(sig, "msg", s, pk; context = b"app-v1")
         @test !verify(sig, "msg", s, pk; context = b"app-v2")
         @test !verify(sig, "msg", s, pk)
+    end
+
+    @testset "external μ: $name" for name in filter(endswith("-extmu"), sig_algorithms())
+        ext, plain = Signature(name), Signature(replace(name, "-extmu" => ""))
+        pk, sk = keypair(ext)
+        for n in (0, 18, 63, 65)
+            @test_throws DimensionMismatch sign(ext, zeros(UInt8, n), sk)
+            @test_throws DimensionMismatch verify(ext, zeros(UInt8, n), zeros(UInt8, 10), pk)
+        end
+        @test_throws "message representative" sign(ext, "a message", sk)
+        @test_throws ArgumentError sign(ext, zeros(UInt8, 64), sk; context = b"ctx")
+        @test_throws ArgumentError verify(ext, zeros(UInt8, 64), zeros(UInt8, 10), pk; context = b"ctx")
+        # μ as in FIPS 204: the two schemes then accept each other's signatures. The SHA.jl
+        # of Julia 1.10 has no SHAKE256.
+        if isdefined(SHA, :shake256)
+            H(x) = SHA.shake256(x, UInt(64))
+            msg = collect(b"post-quantum hello")
+            for ctx in (UInt8[], collect(b"app-v1"))
+                mu = H([H(pk); 0x00; UInt8(length(ctx)); ctx; msg])
+                @test verify(plain, msg, sign(ext, mu, sk), pk; context = ctx)
+                @test verify(ext, mu, sign(plain, msg, sk; context = ctx), pk)
+                @test !verify(ext, flipbit(mu), sign(plain, msg, sk; context = ctx), pk)
+            end
+        end
     end
 
     @testset "SecretBytes" begin
@@ -101,5 +129,9 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
     @testset "errors" begin
         @test_throws ArgumentError KEM("No-Such-KEM")
         @test_throws ArgumentError Signature("No-Such-Sig")
+    end
+
+    @testset "package quality (Aqua.jl)" begin
+        Aqua.test_all(PostQuantumCrypto)
     end
 end

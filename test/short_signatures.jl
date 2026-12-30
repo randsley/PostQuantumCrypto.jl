@@ -22,8 +22,9 @@ short[1] = 0x01
 for name in filter(!startswith("SLH_DSA"), sig_algorithms())
     sig = Signature(name)
     pk, _ = keypair(sig)
-    verify(sig, "msg", short, pk) && error("$name accepted a 1-byte signature")
-    sig.supports_context && verify(sig, "msg", short, pk; context = b"ctx") &&
+    msg = endswith(name, "-extmu") ? zeros(UInt8, 64) : collect(b"msg")
+    verify(sig, msg, short, pk) && error("$name accepted a 1-byte signature")
+    sig.supports_context && !endswith(name, "-extmu") && verify(sig, msg, short, pk; context = b"ctx") &&
         error("$name accepted a 1-byte signature with a context")
 end
 println("short signatures ok")

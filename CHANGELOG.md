@@ -1,0 +1,23 @@
+# Changelog
+
+## [v0.2.1] — Unreleased
+
+- **liboqs 0.17** is supported, next to 0.14 and 0.16.
+- **`ML-DSA-44-extmu`, `-65-extmu` and `-87-extmu`** (new in liboqs 0.17) sign the 64-byte message representative μ of
+  FIPS 204, not a message. `sign` and `verify` now say so when given anything else, or a context string.
+- CI tests each supported liboqs release, and the package's quality with Aqua.jl.
+
+## [v0.2.0] — 2026-12-30
+
+- **Renamed** from LibOQS to PostQuantumCrypto. The `LibOQS` in Julia's General registry is a different package.
+- **Fixed an over-read:** `verify` passed short signatures to liboqs in a buffer of their own size, and some schemes
+  (CROSS in liboqs 0.16) read past its end. v0.1.0 has this bug: please upgrade.
+- A wiped `SecretBytes` is refused. It used to be accepted as a key of zeros.
+
+## [v0.1.0] — 2026-12-05
+
+- First release, as LibOQS.jl: key encapsulation, signatures and `SecretBytes`.
+
+[v0.2.1]: https://github.com/randsley/PostQuantumCrypto.jl/compare/v0.2.0...main
+[v0.2.0]: https://github.com/randsley/PostQuantumCrypto.jl/compare/v0.1.0...v0.2.0
+[v0.1.0]: https://github.com/randsley/PostQuantumCrypto.jl/releases/tag/v0.1.0

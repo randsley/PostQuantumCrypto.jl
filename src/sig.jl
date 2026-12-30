@@ -43,6 +43,18 @@ Base.propertynames(::Signature) = (:name, :version, :nist_level, :euf_cma, :suf_
 
 Base.show(io::IO, s::Signature) = print(io, "Signature(\"", s.name, "\")")
 
+# liboqs 0.17 added "ML-DSA-*-extmu", which sign FIPS 204's 64-byte message representative μ in place of a
+# message. liboqs answers any other length, and any context string, with a bare error.
+const MU_BYTES = 64
+takes_mu(s::Signature) = endswith(s.name, "-extmu")
+
+function checkmu(s::Signature, msg, context)
+    takes_mu(s) || return
+    checklen(msg, MU_BYTES, "$(s.name) signs the message representative μ, not a message: μ")
+    context === nothing ||
+        throw(ArgumentError("$(s.name) takes no context: the context string is already part of μ"))
+end
+
 """
     keypair(sig::Signature) -> (public_key::Vector{UInt8}, secret_key::SecretBytes)
 """
@@ -59,12 +71,19 @@ end
 
 `context` is the FIPS 204/205 context string (at most 255 bytes); it is only
 accepted by schemes with `sig.supports_context == true`.
+
+The schemes `ML-DSA-44-extmu`, `ML-DSA-65-extmu` and `ML-DSA-87-extmu` (liboqs 0.17 and later) do
+not sign a message. They take the 64-byte message representative μ of FIPS 204, which the caller
+computes as `H(H(pk, 64) ‖ 0x00 ‖ length(context) ‖ context ‖ message, 64)` with `H` = SHAKE256.
+The signature is then an ordinary ML-DSA signature of that message. Any other length throws a
+`DimensionMismatch`, here and in [`verify`](@ref).
 """
 function Base.sign(s::Signature, msg::AbstractVector{UInt8}, sk::SecretBytes;
               context::Union{Nothing,AbstractVector{UInt8}} = nothing)
     d = details(s)
     checklen(sk, d.length_secret_key, "secret key")
     checkwiped(sk, "secret key")
+    checkmu(s, msg, context)
     msg = convert(Vector{UInt8}, msg)
     sigbuf = Vector{UInt8}(undef, d.length_signature)
     siglen = Ref{Csize_t}(0)
@@ -89,6 +108,7 @@ function verify(s::Signature, msg::AbstractVector{UInt8}, signature::AbstractVec
     d = details(s)
     pk = convert(Vector{UInt8}, pk)
     checklen(pk, d.length_public_key, "public key")
+    checkmu(s, msg, context)
     length(signature) <= d.length_signature || return false
     msg = convert(Vector{UInt8}, msg)
     # Some schemes (CROSS in liboqs 0.16) read `length_signature` bytes even when the

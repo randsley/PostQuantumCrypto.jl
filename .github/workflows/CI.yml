@@ -29,6 +29,27 @@ jobs:
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
 
+  # The jobs above get the newest liboqs that Project.toml allows; these test the older ones.
+  liboqs:
+    name: liboqs ${{ matrix.liboqs }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        liboqs: ['0.14', '0.16']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v2
+      - name: Allow only this liboqs
+        run: julia --project=. -e 'using Pkg; Pkg.compat("liboqs_jll", "~${{ matrix.liboqs }}")'
+      - uses: julia-actions/julia-buildpkg@v1
+      - uses: julia-actions/julia-runtest@v1
+        env:
+          LIBOQS_EXPECTED: ${{ matrix.liboqs }}
+
   docs:
     name: Documentation
     runs-on: ubuntu-latest
